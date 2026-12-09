@@ -1,0 +1,31 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: php:8.3-cli
+    timeout-minutes: 15
+    steps:
+      # Without git the checkout downloads an archive, which leaves out the export-ignore paths (tests/).
+      - name: Install git
+        working-directory: /
+        run: apt-get update -qq && apt-get install -y -qq git >/dev/null
+      - uses: actions/checkout@v4
+      - name: PHP syntax check
+        shell: bash
+        run: |
+          dirs=$(ls -d src config migrations public tests 2>/dev/null)
+          fail=0
+          while IFS= read -r -d '' f; do
+            php -l "$f" >/dev/null 2>&1 || { php -l "$f" || true; fail=1; }
+          done < <(find $dirs -name '*.php' -print0)
+          exit $fail
