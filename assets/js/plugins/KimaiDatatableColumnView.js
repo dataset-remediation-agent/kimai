@@ -49,7 +49,19 @@ export default class KimaiDatatableColumnView extends KimaiPlugin {
                     document.location.reload();
                 })
                 .catch(() => {
-                    form.setAttribute('action', element.getAttribute('data-href'));
+                    let action;
+                    try {
+                        action = new URL(element.getAttribute('data-href'), document.baseURI);
+                    } catch {
+                        return;
+                    }
+                    // The profile route is a sibling of the datatable save route.
+                    const profileAction = new URL('profile', form.action);
+                    if ((profileAction.protocol !== 'https:' && profileAction.protocol !== 'http:') ||
+                        profileAction.origin !== window.location.origin || action.href !== profileAction.href) {
+                        return;
+                    }
+                    form.setAttribute('action', profileAction.href);
                     form.submit();
                 });
             });
