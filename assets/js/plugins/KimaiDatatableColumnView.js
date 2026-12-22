@@ -49,7 +49,21 @@ export default class KimaiDatatableColumnView extends KimaiPlugin {
                     document.location.reload();
                 })
                 .catch(() => {
-                    form.setAttribute('action', element.getAttribute('data-href'));
+                    const href = element.getAttribute('data-href');
+                    if (!href) {
+                        return;
+                    }
+                    let action;
+                    try {
+                        action = new URL(href, document.baseURI);
+                    } catch {
+                        // Do not submit the form if its destination cannot be parsed.
+                        return;
+                    }
+                    if ((action.protocol !== 'http:' && action.protocol !== 'https:') || action.origin !== window.location.origin) {
+                        return;
+                    }
+                    form.setAttribute('action', action.href);
                     form.submit();
                 });
             });
